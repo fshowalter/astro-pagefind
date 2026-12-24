@@ -1,0 +1,59 @@
+{
+  "name": "@fshowalter/astro-pagefind",
+  "version": "0.0.0-development",
+  "description": "Astro integration that builds a Pagefind search index and serves it under astro dev.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "build:types": "tsc -p tsconfig.build.json",
+    "check": "tsc",
+    "format": "prettier . --check",
+    "format:fix": "prettier . --write",
+    "knip": "knip",
+    "lint": "eslint .",
+    "lint:fix": "eslint --fix .",
+    "test": "node --test './src/**/*.test.js'"
+  },
+  "main": "index.js",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "src",
+    "types",
+    "!src/**/*.test.js"
+  ],
+  "knip": {
+    "ignore": [
+      "types/**"
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/fshowalter/astro-pagefind.git"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
+  },
+  "dependencies": {
+    "pagefind": "1.6.0"
+  },
+  "devDependencies": {
+    "@fshowalter/eslint-config-typed": "4.0.0",
+    "@types/node": "26.6.12",
+    "astro": "7.5.2",
+    "eslint": "10.17.0",
+    "knip": "6.57.0",
+    "prettier": "3.10.3",
+    "typescript": "6.0.3"
+  },
+  "peerDependencies": {
+    "astro": "^7.0.0"
+  }
+}

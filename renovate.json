@@ -1,0 +1,21 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:best-practices"],
+  "assignees": ["fshowalter"],
+  "rangeStrategy": "pin",
+  "prHourlyLimit": 0,
+  "prConcurrentLimit": 1,
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": ["at any time"]
+  },
+  "postUpdateOptions": ["npmDedupe"],
+  "automerge": true,
+  "packageRules": [
+    {
+      "matchPackageNames": ["@fshowalter/**"],
+      "minimumReleaseAge": null,
+      "automerge": true
+    }
+  ]
+}

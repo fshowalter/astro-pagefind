@@ -1,0 +1,82 @@
+name: release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Publish even if nothing shipped changed"
+        type: boolean
+        default: false
+      bump:
+        description: "Version part to bump (pushes bump major when a commit says BREAKING CHANGE:)"
+        type: choice
+        options: [patch, minor, major]
+        default: patch
+
+permissions:
+  contents: write # push the release tag
+  id-token: write # npm trusted publishing (OIDC)
+
+concurrency:
+  group: release
+  cancel-in-progress: false # two quick merges must not race for one version
+
+env:
+  SHIPPED: "index.js src types :(glob,exclude)src/**/*.test.js" # paths whose changes reach consumers
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: ".nvmrc"
+          cache: "npm"
+          registry-url: "https://registry.npmjs.org"
+
+      - run: npm ci
+
+      - name: decide whether anything published changed
+        id: changed
+        run: |
+          last=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || true)
+          echo "last=${last:-v0.0.0}" >> "$GITHUB_OUTPUT"
+          bump="${{ inputs.bump }}"
+          if [ -z "$bump" ]; then
+            bump=patch
+            if [ -n "$last" ] && git log --format=%B "$last..HEAD" | grep -qE '^BREAKING[ -]CHANGE:'; then bump=major; fi
+          fi
+          echo "bump=$bump" >> "$GITHUB_OUTPUT"
+          echo "Bump: $bump"
+          if [ -z "$last" ] || [ "${{ inputs.force }}" = "true" ]; then echo "publish=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          shipped() { jq -S '{dependencies, peerDependencies, exports, bin, files, type, main, engines}' "$1"; }
+          git show "$last:package.json" > "$RUNNER_TEMP/old.json"
+          if ! git diff --quiet "$last" HEAD -- $SHIPPED \
+             || ! diff -q <(shipped "$RUNNER_TEMP/old.json") <(shipped package.json) >/dev/null; then
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Nothing consumers receive changed since $last; skipping."
+          fi
+
+      - name: verify
+        if: steps.changed.outputs.publish == 'true'
+        run: |
+          npm test
+          npm run lint
+          npm run check
+          if [ -f tsconfig.build.json ]; then npm run build:types && git diff --exit-code -- types; fi
+
+      - name: publish next version
+        if: steps.changed.outputs.publish == 'true'
+        run: |
+          next=$(node -p "const [a,b,c]='${{ steps.changed.outputs.last }}'.slice(1).split('.').map(Number); ({major: [a+1,0,0], minor: [a,b+1,0], patch: [a,b,c+1]})['${{ steps.changed.outputs.bump }}'].join('.')")
+          npm version "$next" --no-git-tag-version
+          npm publish
+          git tag "v$next"
+          git push origin "v$next"
