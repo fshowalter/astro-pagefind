@@ -13,6 +13,10 @@
   "automerge": true,
   "packageRules": [
     {
+      "matchDepTypes": ["peerDependencies"],
+      "rangeStrategy": "widen"
+    },
+    {
       "matchPackageNames": ["@fshowalter/**"],
       "minimumReleaseAge": null,
       "automerge": true
